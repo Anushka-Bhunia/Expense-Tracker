@@ -1,0 +1,39 @@
+import mongoose from "mongoose";
+
+const userModel = new mongoose.Schema({
+    name: {
+        type: String,
+        required: true
+    },
+    email: {
+        type: String,
+        required: true
+    },
+    password: {
+        type: String,
+        required: true
+    },
+    verifyOTP: {
+        type: Number,
+        default: ""
+    },
+    verifyOTPExpireAt: {
+        type: Number,
+        default: 0
+    },
+    isAccountVerified: {
+        type: Boolean,
+        default: false
+    },
+    resetOTP: {
+        type: String,
+        default: ""
+    },
+    resetOTPExpireAt: {
+        type: Number,
+        default: 0
+    }
+
+});
+
+export default userModel;
