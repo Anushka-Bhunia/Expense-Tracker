@@ -1,7 +1,8 @@
-import { EMAIL_VERIFY_TEMPLATE } from "../config/emailTemplate.js";
+import { EMAIL_VERIFY_TEMPLATE, LOGIN_EMAIL_TEMPLATE } from "../config/emailTemplate.js";
 import { transport } from "../config/nodemailer.js";
 import userModel from "../models/userModel.js";
 import jwt from "jsonwebtoken";
+import bcrypt from "bcrypt";
 
 // REGISTER
 export const register = async (req, res) => {
@@ -42,7 +43,7 @@ export const register = async (req, res) => {
             from: process.env.SENDER_EMAIL,
             to: email,
             subject: "Welcome to Expense Tracker!",
-            text: `Welcome to Expense Tracker Website. Your account has been created with email id: ${email}.`
+            html: LOGIN_EMAIL_TEMPLATE.replace("{{email}}", email)
         }
 
         const info = await transport.sendMail(mailOptions);
@@ -89,7 +90,7 @@ export const login = async (req, res) => {
 
         }
 
-        const isMatch = await bcrypt.compare(password, user.password);
+        const isMatch = await bcrypt.compare(password, existingUser.password);
 
         if (!isMatch) {
 
@@ -101,7 +102,7 @@ export const login = async (req, res) => {
         }
 
         const token = jwt.sign(
-            { id: user._id },
+            { id: existingUser._id },
             process.env.JWT_SECRET,
             { expiresIn: "7d" }
         );
@@ -160,13 +161,84 @@ export const logout = async (req, res) => {
 
 export const sendVerifyOtp = async (req, res) => {
 
-    const userId = req.userId;
+    try {
 
-    if (!userId) {
+        const userId = req.userId;
+
+        if (!userId) {
+
+            return res.json({
+                success: false,
+                message: "UserId is not found!"
+            });
+
+        }
+
+        const user = await userModel.findById(userId);
+
+        if (!user) {
+
+            return res.json({
+                success: false,
+                message: "User not found!"
+            });
+
+        }
+
+        if (user.isAccountVerified) {
+
+            return res.json({
+                success: false,
+                message: "Account is already verified!"
+            });
+
+        }
+
+        const otp = String(Math.floor(100000 + Math.random() * 900000));
+
+        user.verifyOTP = otp;
+
+        user.verifyOTPExpireAt = Date.now() + 24 * 60 * 60 * 1000;
+
+        await user.save();
+
+        const mailOptions = {
+            from: process.env.SENDER_EMAIL,
+            to: user.email,
+            subject: `Account verification otp: ${otp}`,
+            html: EMAIL_VERIFY_TEMPLATE.replace("{{otp}}", otp).replace("{{email}}", user.email)
+        }
+
+        const info = await transport.sendMail(mailOptions);
+
+        console.log("✅ OTP email sent:", info.messageId);
+
+        return res.json({
+            success: true,
+            message: "Verification OTP is sent successfully!"
+        });
+
+    } catch (error) {
 
         return res.json({
             success: false,
-            message: "UserId is not found!"
+            message: error.message
+        });
+
+    }
+};
+
+// Email verification logic
+export const verifyEmail = async (req, res) => {
+
+    const { otp } = req.body ?? {};
+    const userId = req.userId;
+
+    if (!otp || !userId) {
+
+        return res.json({
+            success: false,
+            message: "Missing Details!"
         });
 
     }
@@ -184,37 +256,33 @@ export const sendVerifyOtp = async (req, res) => {
 
         }
 
-        if (user.isAccountVerified) {
+        if (user.verifyOTP === ""|| user.verifyOTP !== otp) {
 
             return res.json({
                 success: false,
-                message: "Account is already verfied!"
+                message: "Invalid OTP!"
             });
 
         }
 
-        const otp = String(Math.floor(100000 + Math.random() * 900000));
+        if (user.verifyOTPExpireAt < Date.now()) {
 
-        user.verifyOTP = otp;
+            return res.json({
+                success: false,
+                message: "OTP Expired!"
+            });
 
-        user.verifyOTPExpireAt = Date.now() + 24 * 60 * 60 * 1000;
+        }
+
+        user.isAccountVerified = true;
+        user.verifyOTP = "";
+        user.verifyOTPExpireAt = 0;
 
         await user.save();
 
-        const mailOptions = {
-            from: process.env.SENDER_EMAIL,
-            to: user.email,
-            subject: `Account verification otp: ${otp}`,
-            html: EMAIL_VERIFY_TEMPLATE.replace("{{otp}}", otp).replace("{{email}}", email)
-        }
-
-        const info = await transport.sendMail(mailOptions);
-
-        console.log("✅ OTP email sent:", info.messageId);
-
         return res.json({
             success: true,
-            message: "Account is verified successfull!"
+            message: "Email verified successfully!"
         });
 
     } catch (error) {
@@ -225,7 +293,7 @@ export const sendVerifyOtp = async (req, res) => {
         });
 
     }
-};
+}
 
 // Check if user is authenticated
 export const isAuthenticated = async (req, res) => {
@@ -233,7 +301,7 @@ export const isAuthenticated = async (req, res) => {
     try {
 
         return res.json({
-            success: false,
+            success: true,
             message: "User is authenticated!"
         });
 
@@ -279,7 +347,7 @@ export const sendPasswordOTP = async (req, res) => {
 
         user.resetOTP = otp;
 
-        const resetOTPExpireAt = Date.now() * 24 * 60 * 1000;
+        const resetOTPExpireAt = Date.now() + 24 * 60 * 1000;
 
         user.resetOTPExpireAt = resetOTPExpireAt;
 
@@ -289,7 +357,7 @@ export const sendPasswordOTP = async (req, res) => {
             from: process.env.SENDER_EMAIL,
             to: user.email,
             subject: `Password Reset Otp: ${otp}`,
-            html: EMAIL_VERIFY_TEMPLATE.replace("{{otp}}", otp).replace("{{email}}", email)
+            html: EMAIL_VERIFY_TEMPLATE.replace("{{otp}}", otp).replace("{{email}}", user.email)
         };
 
         const info = await transport.sendMail(mailOptions);
@@ -314,4 +382,72 @@ export const sendPasswordOTP = async (req, res) => {
 
     }
 
+}
+
+// Reset user password
+export const resetPassword = async (req, res) => {
+
+    const { email, otp, newPassword } = req.body ?? {};
+
+    if (!email || !otp || !newPassword) {
+
+        return res.json({
+            success: false,
+            message: "Email, OTP and Password are required!"
+        });
+
+    }
+
+    try {
+
+        const user = await userModel.findOne({ email });
+
+        if (!user) {
+
+            return res.json({
+                success: false,
+                message: "User not found!"
+            });
+
+        }
+
+        if (user.resetOTP == "" || user.resetOTP != otp) {
+
+            return res.json({
+                success: false,
+                message: "Invalid OTP"
+            });
+
+        }
+
+        if (user.resetOTPExpireAt < Date.now()) {
+
+            return res.json({
+                success: false,
+                message: "OTP Expired!"
+            });
+
+        }
+
+        const hashedPassword = await bcrypt.hash(newPassword, 10);
+
+        user.password = hashedPassword;
+        user.resetOTP = "";
+        user.resetOTPExpireAt = 0;
+
+        await user.save();
+
+        return res.json({
+            success: true,
+            message: "Passord has been reset successfully!"
+        });
+
+    } catch (error) {
+
+        return res.json({
+            success: false,
+            message: error.message
+        });
+
+    }
 }

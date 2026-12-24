@@ -2,6 +2,9 @@ import express from "express";
 import "dotenv/config";
 import connectDB from "./config/mongodb.js";
 import dns from "node:dns";
+import authRouter from "./routes/authRoute.js";
+import userRouter from "./routes/userRoute.js";
+import cookieParser from "cookie-parser";
 
 dns.setServers(["1.1.1.1", "1.0.0.1"]);
 
@@ -11,6 +14,12 @@ const port = process.env.PORT || 5000;
 app.get('/', (req, res) => {
     res.send("API Working!");
 });
+
+app.use(express.json());
+app.use(cookieParser()); 
+
+app.use("/api/auth", authRouter);
+app.use("/api/user", userRouter);
 
 const startServer = async() => {
     try{

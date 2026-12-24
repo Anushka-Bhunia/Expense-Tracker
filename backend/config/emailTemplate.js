@@ -1,3 +1,65 @@
+export const LOGIN_EMAIL_TEMPLATE = `<!DOCTYPE html>
+<html>
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+</head>
+
+<body style="margin:0; padding:0; background:#f4f4f7; font-family:Arial,sans-serif;">
+
+    <div style="max-width:600px; margin:40px auto; background:#ffffff; border-radius:12px; overflow:hidden;">
+
+        <div style="background:#4f46e5; padding:30px; text-align:center;">
+            <h1 style="color:#ffffff; margin:0;">
+                Expense Tracker
+            </h1>
+            <p style="color:#e0e7ff; margin-bottom:0; font-size: 20pxf">
+                Account Login Notification
+            </p>
+        </div>
+
+        <div style="padding:35px 30px;">
+
+            <h2 style="color:#222;">Hello {{name}}! 👋</h2>
+
+            <p style="color:#555; font-size:15px; line-height:1.7;">
+                We're happy to see you again!
+                Your Expense Tracker account was successfully
+                accessed.
+            </p>
+
+            <div style="background:#eef2ff; padding:20px; border-radius:8px; margin:25px 0;">
+                <h3 style="color:#3730a3; margin-top:0;">
+                    Login Successful
+                </h3>
+
+                <p style="color:#444; margin-bottom:0;">
+                    Your account login was successful.
+                </p>
+            </div>
+
+            <p style="color:#555; font-size:14px; line-height:1.7;">
+                If this login wasn't made by you, please change
+                your password and secure your account.
+            </p>
+
+            <p style="color:#555; margin-top:30px;">
+                Best regards,<br>
+                <strong>Expense Tracker Team</strong>
+            </p>
+
+        </div>
+
+        <div style="background:#f9fafb; padding:20px; text-align:center;">
+            <p style="color:#999; font-size:12px; margin:0;">
+                © 2026 Expense Tracker. All rights reserved.
+            </p>
+        </div>
+
+    </div>
+
+</body>
+</html>`;
 export const EMAIL_VERIFY_TEMPLATE = `
 <!DOCTYPE html>
 <html xmlns="http://www.w3.org/1999/xhtml">
