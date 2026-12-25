@@ -3,6 +3,7 @@ import { transport } from "../config/nodemailer.js";
 import userModel from "../models/userModel.js";
 import jwt from "jsonwebtoken";
 import bcrypt from "bcrypt";
+import { OAuth2Client } from "google-auth-library";
 
 // REGISTER
 export const register = async (req, res) => {
@@ -256,7 +257,7 @@ export const verifyEmail = async (req, res) => {
 
         }
 
-        if (user.verifyOTP === ""|| user.verifyOTP !== otp) {
+        if (user.verifyOTP === "" || user.verifyOTP !== otp) {
 
             return res.json({
                 success: false,
@@ -384,16 +385,16 @@ export const sendPasswordOTP = async (req, res) => {
 
 }
 
-// Reset user password
-export const resetPassword = async (req, res) => {
+// Verify Password Reset OTP
+export const verifyPasswordOTP = async (req, res) => {
 
-    const { email, otp, newPassword } = req.body ?? {};
+    const { email, otp } = req.body ?? {};
 
-    if (!email || !otp || !newPassword) {
+    if (!email || !otp) {
 
         return res.json({
             success: false,
-            message: "Email, OTP and Password are required!"
+            message: "Missing details!"
         });
 
     }
@@ -411,7 +412,67 @@ export const resetPassword = async (req, res) => {
 
         }
 
-        if (user.resetOTP == "" || user.resetOTP != otp) {
+        if (user.resetOTP === "" || user.resetOTP != otp) {
+
+            return res.json({
+                success: false,
+                message: "Invalid OTP!"
+            });
+
+        }
+
+        if (user.resetOTPExpireAt < Date.now()) {
+
+            return res.json({
+                success: false,
+                message: "OTP Expired!"
+            });
+
+        }
+
+        return res.json({
+            success: true,
+            message: "OTP Matched!"
+        });
+
+    } catch (error) {
+
+        return res.json({
+            success: false,
+            message: error.message
+        });
+
+    }
+}
+
+// Reset user password
+export const resetPassword = async (req, res) => {
+
+    const { email, otp, newPassword } = req.body ?? {};
+
+    if (!email || !otp || !newPassword) {
+
+        return res.json({
+            success: false,
+            message: "Missing details!"
+        });
+
+    }
+
+    try {
+
+        const user = await userModel.findOne({ email });
+
+        if (!user) {
+
+            return res.json({
+                success: false,
+                message: "User not found!"
+            });
+
+        }
+
+        if (user.resetOTP === "" || user.resetOTP != otp) {
 
             return res.json({
                 success: false,
@@ -431,9 +492,9 @@ export const resetPassword = async (req, res) => {
 
         const hashedPassword = await bcrypt.hash(newPassword, 10);
 
-        user.password = hashedPassword;
         user.resetOTP = "";
         user.resetOTPExpireAt = 0;
+        user.password = hashedPassword;
 
         await user.save();
 
@@ -451,3 +512,85 @@ export const resetPassword = async (req, res) => {
 
     }
 }
+
+// Google Authentication Code
+const googleClient = new OAuth2Client(
+    process.env.GOOGLE_CLIENT_ID
+);
+
+export const googleLogin = async (req, res) => {
+    try {
+        const { credential } = req.body;
+
+        if (!credential) {
+            return res.status(400).json({
+                success: false,
+                message: "Google credential is missing!"
+            });
+        }
+
+        // Verify Google's ID token
+        const ticket = await googleClient.verifyIdToken({
+            idToken: credential,
+            audience: process.env.GOOGLE_CLIENT_ID
+        });
+
+        const payload = ticket.getPayload();
+
+        if (!payload.email || !payload.email_verified) {
+            return res.status(401).json({
+                success: false,
+                message: "Google email is not verified!"
+            });
+        }
+
+        // Find existing user
+        let user = await userModel.findOne({
+            $or: [
+                { googleId: payload.sub },
+                { email: payload.email.toLowerCase() }
+            ]
+        });
+
+        // Create account if it doesn't exist
+        if (!user) {
+            user = new userModel({
+                name: payload.name,
+                email: payload.email.toLowerCase(),
+                googleId: payload.sub
+            });
+
+            await user.save();
+        } else if (!user.googleId) {
+            user.googleId = payload.sub;
+            await user.save();
+        }
+
+        // Generate your application's JWT
+        const token = jwt.sign(
+            { id: user._id },
+            process.env.JWT_SECRET,
+            { expiresIn: "7d" }
+        );
+
+        res.cookie("token", token, {
+            httpOnly: true,
+            secure: process.env.NODE_ENV === "production",
+            sameSite: process.env.NODE_ENV === "production" ? "none" : "strict",
+            maxAge: 7 * 24 * 60 * 60 * 1000
+        });
+
+        return res.status(200).json({
+            success: true,
+            message: "Google login successful!"
+        });
+
+    } catch (error) {
+        console.error("Google Login Error:", error.message);
+
+        return res.status(401).json({
+            success: false,
+            message: "Google authentication failed!"
+        });
+    }
+};

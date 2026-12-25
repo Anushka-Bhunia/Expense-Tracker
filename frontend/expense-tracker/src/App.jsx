@@ -12,20 +12,23 @@ import ForgotPassword from './pages/Auth/ForgotPassword';
 import Home from './pages/Dashboard/Home';
 import Income from './pages/Dashboard/Income';
 import Expense from './pages/Dashboard/Expense';
+import { ToastContainer } from 'react-toastify';
+import 'react-toastify/dist/ReactToastify.css';
 
 
 const App = () => {
   return (
     <div className=''>
       <Router>
+        <ToastContainer position='top-right' autoClose={3000} />
         <Routes>
-          <Route path='/' element={<Root/>} />
-          <Route path='/login' exact element={<Login />} />
-          <Route path='/sign-up' exact element={<SignUp />} />
-          <Route path='/forgot-password' exact element={<ForgotPassword />} />
-          <Route path='/dashboard' exact element={<Home/>} />
-          <Route path='/income' exact element={<Income />} />
-          <Route path='/expense' exact element={<Expense />} />
+          <Route path='/' element={<Root />} />
+          <Route path='/login' element={<Login />} />
+          <Route path='/sign-up' element={<SignUp />} />
+          <Route path='/forgot-password' element={<ForgotPassword />} />
+          <Route path='/dashboard' element={<Home />} />
+          <Route path='/income' element={<Income />} />
+          <Route path='/expense' element={<Expense />} />
         </Routes>
       </Router>
     </div>
@@ -41,7 +44,7 @@ const Root = () => {
   // Redirect to dashboard if authenticated, otherwise to login
   return isAuthenticated ? (
     <Navigate to='/dashboard' />
-  ): (
+  ) : (
     <Navigate to='/login' />
   );
 }

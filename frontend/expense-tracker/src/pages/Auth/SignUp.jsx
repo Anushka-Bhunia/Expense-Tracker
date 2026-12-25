@@ -1,33 +1,82 @@
-import React, { useState } from 'react'
+import { useContext, useState } from 'react'
 import { Link, useNavigate } from 'react-router-dom';
 import AuthLayout from '../../components/layouts/AuthLayout'
 import Input from '../../components/inputs/input';
 import { GoogleLogin } from '@react-oauth/google';
+import axios from 'axios';
+import { AppContent } from '../../context/AppContext';
+import { toast } from 'react-toastify';
 
 
 
 const SignUp = () => {
 
+  const [name, setName] = useState(null);
   const [email, setemail] = useState("");
   const [password, setpassword] = useState("");
 
   const navigate = useNavigate();
 
+  const { backendUrl, setisLoggedIn, getUserData } = useContext(AppContent);
 
-  const handleLogin = () => {}
 
-  const googleHandleSuccess = async(credentialResponse) => {
+  const handleLogin = async (e) => {
 
-    const tokenId = credentialResponse.credential;
+    e.preventDefault();
 
-    console.log("tokeId: ", tokenId);
+    axios.defaults.withCredentials = true;
+
+    try {
+
+      const { data } = await axios.post(backendUrl + "/api/auth/register", {
+        name, email, password
+      });
+
+      if (data.success) {
+
+        setisLoggedIn(true);
+        toast.success("Registration is Successfull!");
+        await getUserData();
+        navigate('/dashboard');
+
+      }
+
+    } catch (error) {
+
+      toast.error(error.message);
+
+    }
 
   }
 
+  const googleHandleSuccess = async (credentialResponse) => {
+    try {
+      const { data } = await axios.post(
+        backendUrl + "/api/auth/google",
+        {
+          credential: credentialResponse.credential
+        }
+      );
+
+      if (data.success) {
+        setisLoggedIn(true);
+        await getUserData();
+
+        toast.success("Google login successful!");
+        navigate("/dashboard");
+      } else {
+        toast.error(data.message);
+      }
+
+    } catch (error) {
+      toast.error(
+        error.response?.data?.message || error.message
+      );
+    }
+  };
+
   const googleHandleError = () => {
-
-    console.log("Goole login failed!");
-
+    toast.error("Google login failed. Please try again.");
   }
 
   return (
@@ -39,11 +88,12 @@ const SignUp = () => {
           <form onSubmit={handleLogin} className=''>
 
             <Input
-              onChange={(e) => e.target.value}
+              onChange={({target}) => setName(target.value)}
               label='Name'
+              value={name}
               placeholder='John Doe'
               type='text'
-              />
+            />
 
             <Input
               value={email}

@@ -11,7 +11,7 @@ const userSchema = new mongoose.Schema({
     },
     password: {
         type: String,
-        required: true
+        required: false
     },
     verifyOTP: {
         type: String,
@@ -32,6 +32,11 @@ const userSchema = new mongoose.Schema({
     resetOTPExpireAt: {
         type: Number,
         default: 0
+    },
+    googleId: {
+        type: String,
+        unique: true,
+        sparse: true
     }
 
 });

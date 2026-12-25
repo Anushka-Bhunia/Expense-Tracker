@@ -14,7 +14,7 @@ export const LOGIN_EMAIL_TEMPLATE = `<!DOCTYPE html>
                 Expense Tracker
             </h1>
             <p style="color:#e0e7ff; margin-bottom:0; font-size: 20pxf">
-                Account Login Notification
+                Account Registration Notification
             </p>
         </div>
 
@@ -30,16 +30,16 @@ export const LOGIN_EMAIL_TEMPLATE = `<!DOCTYPE html>
 
             <div style="background:#eef2ff; padding:20px; border-radius:8px; margin:25px 0;">
                 <h3 style="color:#3730a3; margin-top:0;">
-                    Login Successful
+                    Registration Successful
                 </h3>
 
                 <p style="color:#444; margin-bottom:0;">
-                    Your account login was successful.
+                    Your account registration was successful.
                 </p>
             </div>
 
             <p style="color:#555; font-size:14px; line-height:1.7;">
-                If this login wasn't made by you, please change
+                If this registration wasn't made by you, please change
                 your password and secure your account.
             </p>
 

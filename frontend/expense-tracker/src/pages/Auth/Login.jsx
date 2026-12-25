@@ -1,34 +1,80 @@
-import React from 'react'
+import { useContext } from 'react'
 import AuthLayout from '../../components/layouts/AuthLayout'
 import Input from '../../components/inputs/input';
 import { useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { GoogleLogin } from '@react-oauth/google';
+import axios from "axios";
+import { toast } from 'react-toastify';
+import { AppContent } from '../../context/AppContext';
+
 
 const Login = () => {
 
   const [email, setemail] = useState("");
   const [password, setpassword] = useState("");
-  const [error, seterror] = useState("");
-
   const navigate = useNavigate();
+
+  const {backendUrl, setisLoggedIn, getUserData} = useContext(AppContent);
 
   // handle login related logic
 
-  const handleLogin = async (e) => { }
+  const handleLogin = async (e) => { 
 
-  const googleHandleSuccess = async (credentialResponse) => {
+    e.preventDefault();
 
-    const tokenId = credentialResponse.credential;
+    axios.defaults.withCredentials = true;
 
-    console.log("tokenId: ", tokenId);
+    try{
+
+      const {data} = await axios.post(backendUrl + "/api/auth/login", {
+        email, password
+      });
+
+      if(data.success){
+
+        setisLoggedIn(true);
+        toast.success("Login is successfull!");
+        await getUserData();
+        navigate('/dashboard');
+
+      }else{
+
+        toast.error(data.message);
+
+      }
+
+    }catch(error){
+
+      toast.error(error.response?.data?.message || error.message)
+
+    }
 
   }
 
-  const googleHandleError = async () => {
+  const googleHandleSuccess = async (credentialResponse) => {
+    try {
+      const { data } = await axios.post(
+        backendUrl + "/api/auth/google",
+        { credential: credentialResponse.credential }
+      );
 
-    console.log("Google login failed!");
+      if (!data.success) {
+        toast.error(data.message);
+        return;
+      }
 
+      setisLoggedIn(true);
+      await getUserData();
+      toast.success("Google login successful!");
+      navigate("/dashboard");
+    } catch (error) {
+      toast.error(error.response?.data?.message || error.message);
+    }
+  }
+
+  const googleHandleError = () => {
+    toast.error("Google login failed. Please try again.");
   }
   return (
     <AuthLayout>
