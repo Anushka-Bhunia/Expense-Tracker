@@ -1,5 +1,3 @@
-import React from 'react'
-
 import {
   BrowserRouter as Router,
   Routes,
@@ -14,6 +12,8 @@ import Income from './pages/Dashboard/Income';
 import Expense from './pages/Dashboard/Expense';
 import { ToastContainer } from 'react-toastify';
 import 'react-toastify/dist/ReactToastify.css';
+import { useContext } from 'react';
+import { AppContent } from './context/AppContext';
 
 
 const App = () => {
@@ -38,13 +38,11 @@ const App = () => {
 export default App
 
 const Root = () => {
-  // Check if token exists in localStorage
-  const isAuthenticated = !!localStorage.getItem("token");
+  const { isLoggedIn, isAuthLoading } = useContext(AppContent);
 
-  // Redirect to dashboard if authenticated, otherwise to login
-  return isAuthenticated ? (
-    <Navigate to='/dashboard' />
-  ) : (
-    <Navigate to='/login' />
-  );
+  if (isAuthLoading) {
+    return null;
+  }
+
+  return <Navigate to={isLoggedIn ? '/dashboard' : '/login'} replace />;
 }

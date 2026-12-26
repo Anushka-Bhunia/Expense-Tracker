@@ -1,21 +1,20 @@
-import React from 'react'
-import { createContext, useState } from 'react'
+import { createContext, useEffect, useState } from 'react'
 import axios from "axios";
 import {toast} from "react-toastify";
-import { useEffect } from 'react';
 
 export const AppContent = createContext();
 
 export const AppContextProvider = (props) => {
 
   const [isLoggedIn, setisLoggedIn] = useState(false);
+  const [isAuthLoading, setIsAuthLoading] = useState(true);
   const [userData, setuserData] = useState(false);
 
   const backendUrl = import.meta.env.VITE_BACKEND_URL || "http://localhost:5000";
 
   axios.defaults.withCredentials = true;
 
-  const getAuthState = async (req, res) => {
+  const getAuthState = async () => {
 
     try {
 
@@ -23,17 +22,20 @@ export const AppContextProvider = (props) => {
 
       if (data.success) {
         setisLoggedIn(true);
-        getUserData();
+        await getUserData();
       }
 
     } catch (error) {
 
       toast.error(error.response?.data?.message || error.message);
 
-    }
+    } finally {
 
+      setIsAuthLoading(false);
+
+    }
   }
-  const getUserData = async (req, res) => {
+  const getUserData = async () => {
 
     try {
 
@@ -55,6 +57,7 @@ export const AppContextProvider = (props) => {
   const value = {
     backendUrl,
     isLoggedIn,
+    isAuthLoading,
     setisLoggedIn,
     userData,
     setuserData,
